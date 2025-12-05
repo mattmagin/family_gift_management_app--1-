@@ -6,11 +6,12 @@ interface AvatarProps extends HTMLAttributes<HTMLDivElement> {
   src?: string | null;
   alt: string;
   name: string;
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg";
 }
 
 export function Avatar({ src, alt, name, size = "md", className, ...props }: AvatarProps) {
   const sizes = {
+    xs: "w-8 h-8 text-xs",
     sm: "w-10 h-10 text-sm",
     md: "w-16 h-16 text-xl",
     lg: "w-24 h-24 text-2xl",

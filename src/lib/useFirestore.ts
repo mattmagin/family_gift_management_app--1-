@@ -5,6 +5,8 @@ import {
   FamilyMember,
   UserProfile,
   Gift,
+  OwnedItem,
+  SecretSantaGame,
   FirestoreId,
   createFamily,
   joinFamily,
@@ -25,9 +27,18 @@ import {
   updateGift,
   getUserGifts,
   getAllUserGifts,
+  getUserPurchasedGifts,
   markGiftAsPurchased,
   unmarkGiftAsPurchased,
   deleteAccount,
+  addOwnedItem,
+  removeOwnedItem,
+  updateOwnedItem,
+  createSecretSantaGame,
+  startSecretSantaGame,
+  getSecretSantaAssignment,
+  getSecretSantaGames,
+  completeSecretSantaGame,
 } from "./firestore";
 
 // Families hooks
@@ -112,7 +123,7 @@ export function useFamilyMembers(familyId: FirestoreId | null) {
 
 export function useAllUserFamilyMembers() {
   const { user } = useAuth();
-  const [members, setMembers] = useState<(FamilyMember & { name?: string; email?: string; profileImageUrl?: string })[]>([]);
+  const [members, setMembers] = useState<(FamilyMember & { name?: string; email?: string; profileImageUrl?: string; partnerId?: FirestoreId | null })[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -203,16 +214,19 @@ export function useUserProfile(userId?: FirestoreId) {
       return;
     }
 
+    const targetUserId = userId || user.uid;
     setLoading(true);
-    getUserProfile(user.uid, userId)
-      .then((data) => {
-        setProfile(data);
-        setLoading(false);
-      })
-      .catch(() => {
-        setProfile(null);
-        setLoading(false);
+
+    // Use subscription for real-time updates
+    const unsubscribe = subscribeToUserProfile(targetUserId, (profileData) => {
+      setProfile({
+        user: { id: targetUserId },
+        profile: profileData,
       });
+      setLoading(false);
+    });
+
+    return unsubscribe;
   }, [user, userId]);
 
   return { profile, loading };
@@ -373,10 +387,179 @@ export function useAllUserGifts() {
   return { gifts, loading };
 }
 
+export function usePurchasedGifts() {
+  const { user } = useAuth();
+  const [gifts, setGifts] = useState<
+    (Gift & {
+      purchaseId: FirestoreId;
+      purchaseNotes?: string;
+      purchaseDate: number;
+      ownerName: string;
+      ownerProfileImageUrl?: string;
+    })[]
+  >([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) {
+      setGifts([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    const unsubscribe = getUserPurchasedGifts(user.uid, (data) => {
+      setGifts(data);
+      setLoading(false);
+    });
+
+    return unsubscribe;
+  }, [user]);
+
+  return { gifts, loading };
+}
+
 export function useDeleteAccount() {
   const { user } = useAuth();
   return async () => {
     if (!user) throw new Error("Not authenticated");
     return deleteAccount(user.uid);
   };
+}
+
+// Owned Items hooks
+export function useAddOwnedItem() {
+  const { user } = useAuth();
+  return async (data: {
+    name: string;
+    description?: string;
+    imageUrl?: string;
+    url?: string;
+  }) => {
+    if (!user) throw new Error("Not authenticated");
+    return addOwnedItem(user.uid, data);
+  };
+}
+
+export function useRemoveOwnedItem() {
+  const { user } = useAuth();
+  return async (itemId: string) => {
+    if (!user) throw new Error("Not authenticated");
+    return removeOwnedItem(user.uid, itemId);
+  };
+}
+
+export function useUpdateOwnedItem() {
+  const { user } = useAuth();
+  return async (
+    itemId: string,
+    data: {
+      name?: string;
+      description?: string;
+      imageUrl?: string;
+      url?: string;
+    }
+  ) => {
+    if (!user) throw new Error("Not authenticated");
+    return updateOwnedItem(user.uid, itemId, data);
+  };
+}
+
+// Secret Santa hooks
+export function useCreateSecretSantaGame() {
+  const { user } = useAuth();
+  return async (
+    familyId: FirestoreId,
+    name?: string,
+    gameMode: "secret-santa" | "bad-santa" = "secret-santa",
+    budget?: number,
+    manualSpendingAmounts?: number[]
+  ) => {
+    if (!user) throw new Error("Not authenticated");
+    return createSecretSantaGame(user.uid, familyId, name, gameMode, budget, manualSpendingAmounts);
+  };
+}
+
+export function useStartSecretSantaGame() {
+  const { user } = useAuth();
+  return async (gameId: FirestoreId) => {
+    if (!user) throw new Error("Not authenticated");
+    return startSecretSantaGame(user.uid, gameId);
+  };
+}
+
+export function useCompleteSecretSantaGame() {
+  const { user } = useAuth();
+  return async (gameId: FirestoreId) => {
+    if (!user) throw new Error("Not authenticated");
+    return completeSecretSantaGame(user.uid, gameId);
+  };
+}
+
+export function useSecretSantaGames(familyId: FirestoreId | null) {
+  const [games, setGames] = useState<SecretSantaGame[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!familyId) {
+      setGames([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    const unsubscribe = getSecretSantaGames(familyId, (data) => {
+      setGames(data);
+      setLoading(false);
+    });
+
+    return unsubscribe;
+  }, [familyId]);
+
+  return { games, loading };
+}
+
+export function useSecretSantaAssignment(familyId: FirestoreId | null) {
+  const { user } = useAuth();
+  const [assignment, setAssignment] = useState<
+    | {
+        assignedTo: FirestoreId;
+        assignedToName: string;
+        assignedToImageUrl?: string;
+        spendingAmount?: undefined;
+      }
+    | {
+        spendingAmount: number;
+        assignedTo?: undefined;
+        assignedToName?: undefined;
+        assignedToImageUrl?: undefined;
+      }
+    | null
+  >(null);
+  const [loading, setLoading] = useState(true);
+
+  // Also subscribe to secret santa games to refresh assignment when active game changes
+  const { games } = useSecretSantaGames(familyId);
+  const activeGameId = games.find((g) => g.status === "active")?.id || null;
+
+  useEffect(() => {
+    if (!familyId || !user) {
+      setAssignment(null);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    getSecretSantaAssignment(user.uid, familyId)
+      .then((result) => {
+        setAssignment(result);
+        setLoading(false);
+      })
+      .catch(() => {
+        setAssignment(null);
+        setLoading(false);
+      });
+  }, [familyId, user, activeGameId]); // Refresh when active game changes
+
+  return { assignment, loading };
 }

@@ -13,8 +13,8 @@ interface Family {
 }
 
 interface SidebarProps {
-  activeTab: "wishlists" | "myList" | "members" | "profile";
-  onTabChange: (tab: "wishlists" | "myList" | "members" | "profile") => void;
+  activeTab: "wishlists" | "myList" | "shoppingList" | "members" | "profile";
+  onTabChange: (tab: "wishlists" | "myList" | "shoppingList" | "members" | "profile") => void;
   families: Family[];
   selectedFamilyId: FirestoreId;
   selectedPersonId?: FirestoreId | null;
@@ -26,7 +26,6 @@ interface FamilySectionProps {
   family: Family;
   isFamilySelected: boolean;
   isWishlistsActive: boolean;
-  isSettingsActive: boolean;
   selectedPersonId?: FirestoreId | null;
   onFamilyTabChange: (familyId: FirestoreId, tab: "wishlists" | "members") => void;
   onPersonSelect: (familyId: FirestoreId, personId: FirestoreId) => void;
@@ -37,7 +36,6 @@ function FamilySection({
   family,
   isFamilySelected,
   isWishlistsActive,
-  isSettingsActive,
   selectedPersonId,
   onFamilyTabChange,
   onPersonSelect,
@@ -51,25 +49,19 @@ function FamilySection({
 
   return (
     <div className="space-y-2">
-      {/* Family Name Subheading */}
-      <h3 className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider px-4">
-        {family.name}
-      </h3>
-
       {/* Wishlists Button */}
       <button
         onClick={() => {
           onFamilyTabChange(family.id, "wishlists");
           onClose();
         }}
-        className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-left transition-colors ${
+        className={`w-full px-4 py-2 text-left transition-colors ${
           isWishlistsActive && !selectedPersonId
-            ? "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 font-medium"
-            : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700"
+            ? "text-gray-900 dark:text-slate-100 font-bold"
+            : "text-gray-900 dark:text-slate-100 hover:opacity-70 font-bold"
         }`}
       >
-        <span className="text-lg">📋</span>
-        <span className="text-sm">Wishlists</span>
+        <span className="text-base">Wishlists</span>
       </button>
 
       {/* Family Members - Quick Access */}
@@ -86,42 +78,17 @@ function FamilySection({
                   onPersonSelect(family.id, member.userId);
                   onClose();
                 }}
-                className={`w-full flex items-center gap-2 px-3 py-1.5 rounded-lg text-left transition-colors ${
+                className={`w-full px-3 py-1.5 text-left transition-colors ${
                   isPersonSelected
-                    ? "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 font-medium"
-                    : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-700"
+                    ? "text-gray-900 dark:text-slate-100 font-bold"
+                    : "text-gray-900 dark:text-slate-100 hover:opacity-70 font-bold"
                 }`}
               >
-                <Avatar
-                  src={member.profileImageUrl}
-                  alt={userName}
-                  name={userName}
-                  size="sm"
-                  className="flex-shrink-0"
-                />
-                <span className="text-xs truncate">{userName}</span>
+                <span className="text-sm truncate">{userName}</span>
               </button>
             );
           })}
         </div>
-      )}
-
-      {/* Family Settings Button - Only for admins */}
-      {family.role === "admin" && (
-        <button
-          onClick={() => {
-            onFamilyTabChange(family.id, "members");
-            onClose();
-          }}
-          className={`w-full flex items-center gap-3 px-4 py-2 rounded-lg text-left transition-colors ${
-            isSettingsActive
-              ? "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 font-medium"
-              : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700"
-          }`}
-        >
-          <span className="text-lg">⚙️</span>
-          <span className="text-sm">Family Settings</span>
-        </button>
       )}
     </div>
   );
@@ -155,31 +122,6 @@ export function Sidebar({
 
   return (
     <>
-      {/* Kebab Menu Button - Only visible on mobile */}
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="lg:hidden fixed left-4 top-4 z-50 p-2 rounded-lg bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 shadow-lg hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors"
-        aria-label="Toggle menu"
-      >
-        <svg
-          className="w-6 h-6 text-gray-700 dark:text-slate-200"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          {isOpen ? (
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          ) : (
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"
-            />
-          )}
-        </svg>
-      </button>
-
       {/* Overlay - Only on mobile */}
       {isOpen && (
         <div className="lg:hidden fixed inset-0 bg-black/20 dark:bg-black/40 z-40" onClick={() => setIsOpen(false)} />
@@ -209,14 +151,28 @@ export function Sidebar({
                   onTabChange("myList");
                   setIsOpen(false);
                 }}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-colors ${
+                className={`w-full px-4 py-3 text-left transition-colors ${
                   activeTab === "myList"
-                    ? "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 font-medium"
-                    : "text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-slate-700"
+                    ? "text-gray-900 dark:text-slate-100 font-bold"
+                    : "text-gray-900 dark:text-slate-100 hover:opacity-70 font-bold"
                 }`}
               >
-                <span className="text-xl">🎁</span>
-                <span className="text-sm">My List</span>
+                <span className="text-base">My List</span>
+              </button>
+
+              {/* Shopping List Button */}
+              <button
+                onClick={() => {
+                  onTabChange("shoppingList");
+                  setIsOpen(false);
+                }}
+                className={`w-full px-4 py-3 text-left transition-colors ${
+                  activeTab === "shoppingList"
+                    ? "text-gray-900 dark:text-slate-100 font-bold"
+                    : "text-gray-900 dark:text-slate-100 hover:opacity-70 font-bold"
+                }`}
+              >
+                <span className="text-base">Shopping List</span>
               </button>
 
               {/* Family Sections */}
@@ -226,7 +182,6 @@ export function Sidebar({
                   family={family}
                   isFamilySelected={family.id === selectedFamilyId}
                   isWishlistsActive={family.id === selectedFamilyId && activeTab === "wishlists"}
-                  isSettingsActive={family.id === selectedFamilyId && activeTab === "members"}
                   selectedPersonId={selectedPersonId}
                   onFamilyTabChange={onFamilyTabChange}
                   onPersonSelect={onPersonSelect}

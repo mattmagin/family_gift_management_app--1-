@@ -34,7 +34,13 @@ export function Lightbox({ isOpen, onClose, imageUrl, alt = "Image" }: LightboxP
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 dark:bg-black/95 p-4"
+      className={cn(
+        "fixed inset-0 z-50 flex items-center justify-center bg-black/90 dark:bg-black/95 p-4",
+        "backdrop-blur-sm"
+      )}
+      style={{
+        animation: "fadeIn 0.3s ease-out",
+      }}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -59,6 +65,9 @@ export function Lightbox({ isOpen, onClose, imageUrl, alt = "Image" }: LightboxP
       {/* Image container */}
       <div
         className="relative max-w-[90vw] max-h-[90vh] flex items-center justify-center"
+        style={{
+          animation: "scaleIn 0.3s ease-out",
+        }}
         onClick={(e) => e.stopPropagation()}
       >
         <CachedImage

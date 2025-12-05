@@ -13,6 +13,8 @@
     "deploy:firestore": "firebase deploy --only firestore:rules"
   },
   "dependencies": {
+    "@mdi/js": "^7.4.47",
+    "@mdi/react": "^1.6.1",
     "clsx": "^2.1.1",
     "firebase": "^12.6.0",
     "link-preview-js": "^4.0.0",

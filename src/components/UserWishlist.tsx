@@ -11,19 +11,7 @@ import {
 } from "../lib/useFirestore";
 import { FirestoreId, Gift } from "../lib/firestore";
 import { toast } from "sonner";
-import {
-  Button,
-  Input,
-  Textarea,
-  Label,
-  Card,
-  LoadingSpinner,
-  EmptyState,
-  Modal,
-  Avatar,
-  Lightbox,
-  CachedImage,
-} from "./ui";
+import { Button, Input, Textarea, Label, LoadingSpinner, EmptyState, Modal, Lightbox, CachedImage, Avatar } from "./ui";
 import { imageCache } from "../lib/imageCache";
 
 interface UserWishlistProps {
@@ -49,6 +37,11 @@ export function UserWishlist({
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [showUnpurchaseConfirm, setShowUnpurchaseConfirm] = useState(false);
   const [giftToUnpurchase, setGiftToUnpurchase] = useState<FirestoreId | null>(null);
+  const [showProfileDetails, setShowProfileDetails] = useState(false);
+  const [showOwnedItems, setShowOwnedItems] = useState(false);
+  const [selectedGiftDetail, setSelectedGiftDetail] = useState<
+    (Gift & { isPurchased: boolean; purchasedBy: string | null; isOwner: boolean }) | null
+  >(null);
 
   // View mode state (list or grid)
   const [viewMode, setViewMode] = useState<"list" | "grid">(() => {
@@ -472,27 +465,74 @@ export function UserWishlist({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6 px-2 sm:px-0">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <button onClick={onBack} className="text-primary hover:text-primary-hover flex items-center gap-2">
-          ← Back to Wishlists
-        </button>
-      </div>
-
-      <Card>
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <Avatar src={userProfile?.profile?.profileImageUrl} alt={displayName} name={displayName} size="md" />
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900 dark:text-slate-100">
+      <div className="sticky top-0 z-10 bg-gray-50 dark:bg-slate-900 -mx-2 sm:-mx-0 px-2 sm:px-0 border-b border-gray-200 dark:border-slate-700 mb-4">
+        <div className="flex items-center justify-between gap-4 py-3">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={onBack}
+              className="text-primary hover:text-primary-hover flex items-center gap-2 min-h-[44px] text-sm sm:text-base"
+            >
+              ←
+            </button>
+            <Avatar src={userProfile?.profile?.profileImageUrl} alt={displayName} name={displayName} size="sm" />
+            <div className="flex items-center gap-2">
+              <h2 className="text-lg sm:text-xl font-semibold text-gray-900 dark:text-slate-100">
                 {isOwnList ? "My Wishlist" : `${displayName}'s Wishlist`}
-              </h1>
-              <div className="text-gray-600 dark:text-gray-400 space-y-1">
-                {userProfile?.profile?.birthday && <p>🎂 Birthday: {userProfile.profile.birthday}</p>}
-                {userProfile?.profile?.favoriteColor && <p>🎨 Favorite Color: {userProfile.profile.favoriteColor}</p>}
-                {userProfile?.profile?.interests && <p>💝 Interests: {userProfile.profile.interests}</p>}
-              </div>
+              </h2>
+              {/* Show owned items button - only for other people's wishlists */}
+              {!isOwnList && userProfile?.profile?.ownedItems && userProfile.profile.ownedItems.length > 0 && (
+                <button
+                  onClick={() => {
+                    // Open accordion if closed, toggle if open
+                    if (!showProfileDetails) {
+                      setShowProfileDetails(true);
+                      setShowOwnedItems(true);
+                    } else {
+                      // If accordion is open, scroll to owned items section or toggle
+                      setShowOwnedItems(!showOwnedItems);
+                    }
+                  }}
+                  className={`text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center ${
+                    showOwnedItems && showProfileDetails ? "text-primary" : ""
+                  }`}
+                  aria-label="View owned items"
+                  title="View owned items"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="h-5 w-5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+                    />
+                  </svg>
+                </button>
+              )}
+              <button
+                onClick={() => setShowProfileDetails(!showProfileDetails)}
+                className={`text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-transform duration-200 min-h-[44px] min-w-[44px] flex items-center justify-center ${
+                  showProfileDetails ? "rotate-180" : ""
+                }`}
+                aria-label="Toggle profile details"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
             </div>
           </div>
 
@@ -505,15 +545,132 @@ export function UserWishlist({
                 }
                 setShowAddForm(true);
               }}
-              className="flex items-center gap-2"
+              className="flex items-center justify-center gap-2 min-h-[44px]"
               size="lg"
             >
               <span className="text-xl">+</span>
-              <span>Add Gift</span>
+              <span className="hidden sm:inline">Add Gift</span>
             </Button>
           )}
         </div>
-      </Card>
+
+        {/* Profile Details Expandable Section */}
+        {showProfileDetails && (
+          <div className="pb-4 pt-2 border-t border-gray-200 dark:border-slate-700 transition-all duration-200 ease-out">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+              {userProfile?.profile?.birthday && (
+                <div>
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">
+                    Birthday
+                  </p>
+                  <p className="text-sm text-gray-900 dark:text-slate-100">
+                    {new Date(userProfile.profile.birthday).toLocaleDateString("en-US", {
+                      month: "long",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </p>
+                </div>
+              )}
+              {userProfile?.profile?.favoriteColor && (
+                <div>
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">
+                    Favorite Color
+                  </p>
+                  <p className="text-sm text-gray-900 dark:text-slate-100">{userProfile.profile.favoriteColor}</p>
+                </div>
+              )}
+              {userProfile?.profile?.interests && (
+                <div className="sm:col-span-2">
+                  <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">
+                    Description
+                  </p>
+                  <p className="text-sm text-gray-900 dark:text-slate-100">{userProfile.profile.interests}</p>
+                </div>
+              )}
+              {!userProfile?.profile?.birthday &&
+                !userProfile?.profile?.favoriteColor &&
+                !userProfile?.profile?.interests &&
+                (!userProfile?.profile?.ownedItems || userProfile.profile.ownedItems.length === 0) && (
+                  <div className="sm:col-span-2">
+                    <p className="text-sm text-gray-500 dark:text-gray-400 italic">
+                      {isOwnList
+                        ? "Update your profile to add more details about yourself."
+                        : "No additional profile information available."}
+                    </p>
+                  </div>
+                )}
+
+              {/* Owned Items Section */}
+              {userProfile?.profile?.ownedItems && userProfile.profile.ownedItems.length > 0 && (
+                <div className="sm:col-span-2 mt-4 pt-4 border-t border-gray-200 dark:border-slate-700">
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-1">
+                        Already Owns
+                      </p>
+                      <p className="text-xs text-gray-500 dark:text-gray-400">
+                        {isOwnList
+                          ? "Items you already own (for inspiration)"
+                          : `Get inspiration from items ${displayName} already has`}
+                      </p>
+                    </div>
+                  </div>
+                  {(isOwnList || showOwnedItems) && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-3 mt-3">
+                      {userProfile.profile.ownedItems.map((item) => (
+                        <div
+                          key={item.id}
+                          className="bg-white dark:bg-slate-800 rounded-lg border border-gray-200 dark:border-slate-700 overflow-hidden flex flex-col h-full hover:shadow-md transition-shadow"
+                        >
+                          {/* Image */}
+                          <div className="relative w-full aspect-square bg-gray-100 dark:bg-slate-700 flex items-center justify-center">
+                            {item.imageUrl ? (
+                              <CachedImage
+                                src={item.imageUrl}
+                                alt={item.name}
+                                preload={true}
+                                className="w-full h-full object-cover cursor-pointer hover:opacity-80 transition-opacity"
+                                onClick={() => setLightboxImage(item.imageUrl || null)}
+                              />
+                            ) : (
+                              <div className="text-3xl sm:text-4xl text-gray-300 dark:text-slate-600">📦</div>
+                            )}
+                          </div>
+
+                          {/* Content */}
+                          <div className="p-2 sm:p-3 flex flex-col flex-1">
+                            <h4 className="font-semibold mb-1 text-xs sm:text-sm text-gray-900 dark:text-slate-100 line-clamp-2">
+                              {item.name}
+                            </h4>
+
+                            {item.description && (
+                              <p className="text-xs mb-2 line-clamp-2 flex-1 text-gray-600 dark:text-gray-400">
+                                {item.description}
+                              </p>
+                            )}
+
+                            {item.url && (
+                              <a
+                                href={item.url.startsWith("http") ? item.url : `https://${item.url}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs text-primary hover:text-primary-hover mt-auto"
+                              >
+                                🔗 Link
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Add/Edit Gift Form Modal */}
       <Modal isOpen={showAddForm} onClose={handleCancelEdit} title={editingGiftId ? "Edit Gift" : "Add New Gift"}>
@@ -545,20 +702,10 @@ export function UserWishlist({
             />
           </div>
 
-          <div>
-            <Label>Link (optional)</Label>
-            <Input
-              type="text"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              placeholder="example.com/product or https://example.com/product"
-            />
-          </div>
-
-          <div>
+          {/* <div>
             <Label>Price Range</Label>
             <Input type="text" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="$50-100" />
-          </div>
+          </div> */}
 
           {/* Family Selection - Always show */}
           {userFamilies && userFamilies.length > 0 && (
@@ -599,44 +746,31 @@ export function UserWishlist({
         </form>
       </Modal>
 
-      {/* Filter Button and View Toggle (only for other people's wishlists) */}
+      {/* View Toggle (only for other people's wishlists) */}
       {!isOwnList && gifts && gifts.filter((gift) => !gift.isRemoved).length > 0 && (
-        <div className="flex justify-between items-center mb-4 gap-4">
-          <Button onClick={() => setShowFilterModal(true)} variant="secondary" className="flex items-center gap-2">
-            <span>🔍</span>
-            <span>Filter & Sort</span>
-            {(purchaseFilter !== "all" /* || priceRange !== null */ || sortBy !== "unpurchased-first") && (
-              <span className="bg-primary text-white text-xs px-2 py-0.5 rounded-full">
-                {[
-                  purchaseFilter !== "all" ? 1 : 0,
-                  // priceRange !== null ? 1 : 0,
-                  sortBy !== "unpurchased-first" ? 1 : 0,
-                ].reduce((a, b) => a + b, 0)}
-              </span>
-            )}
-          </Button>
-          <div className="flex items-center gap-2 border border-gray-300 dark:border-slate-600 rounded-lg p-1">
+        <div className="flex justify-end mb-4">
+          <div className="flex items-center gap-0.5 border border-gray-300 dark:border-slate-600 rounded-full p-1">
             <button
               onClick={() => setViewMode("list")}
-              className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${
+              className={`px-3 sm:px-4 py-2 rounded-full text-sm font-medium transition-colors ${
                 viewMode === "list"
                   ? "bg-primary text-white"
                   : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-700"
               }`}
               aria-label="List view"
             >
-              ☰ List
+              ☰ <span className="hidden sm:inline">List</span>
             </button>
             <button
               onClick={() => setViewMode("grid")}
-              className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${
+              className={`px-3 sm:px-4 py-2 rounded-full text-sm font-medium transition-colors ${
                 viewMode === "grid"
                   ? "bg-primary text-white"
                   : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-700"
               }`}
               aria-label="Grid view"
             >
-              ⊞ Grid
+              ⊞ <span className="hidden sm:inline">Grid</span>
             </button>
           </div>
         </div>
@@ -645,28 +779,28 @@ export function UserWishlist({
       {/* View Toggle for own list */}
       {isOwnList && gifts && gifts.filter((gift) => !gift.isRemoved).length > 0 && (
         <div className="flex justify-end mb-4">
-          <div className="flex items-center gap-2 border border-gray-300 dark:border-slate-600 rounded-lg p-1">
+          <div className="flex items-center gap-0.5 border border-gray-300 dark:border-slate-600 rounded-full p-1">
             <button
               onClick={() => setViewMode("list")}
-              className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${
+              className={`px-3 sm:px-4 py-2 rounded-full text-sm font-medium transition-colors ${
                 viewMode === "list"
                   ? "bg-primary text-white"
                   : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-700"
               }`}
               aria-label="List view"
             >
-              ☰ List
+              ☰ <span className="hidden sm:inline">List</span>
             </button>
             <button
               onClick={() => setViewMode("grid")}
-              className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${
+              className={`px-3 sm:px-4 py-2 rounded-full text-sm font-medium transition-colors ${
                 viewMode === "grid"
                   ? "bg-primary text-white"
                   : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-700"
               }`}
               aria-label="Grid view"
             >
-              ⊞ Grid
+              ⊞ <span className="hidden sm:inline">Grid</span>
             </button>
           </div>
         </div>
@@ -902,7 +1036,7 @@ export function UserWishlist({
               }
               setShowAddForm(true);
             }}
-            className="flex items-center gap-2"
+            className="flex items-center justify-center gap-2 w-full sm:w-auto min-h-[44px]"
           >
             <span className="text-lg">+</span>
             <span>Add Another Gift</span>
@@ -912,143 +1046,199 @@ export function UserWishlist({
 
       {/* List View */}
       {viewMode === "list" && (
-        <div className="space-y-4">
+        <div className="space-y-2 sm:space-y-4">
           {filteredAndSortedGifts?.map((gift) => {
             const isPurchased = !gift.isOwner && gift.isPurchased;
             return (
               <div
                 key={gift.id}
-                className={`bg-white dark:bg-slate-800 rounded-lg shadow-sm border border-gray-200 dark:border-slate-700 p-4 ${
+                onClick={() => {
+                  // On mobile, open detail modal. On desktop, keep existing behavior
+                  if (window.innerWidth < 640) {
+                    setSelectedGiftDetail(gift);
+                  }
+                }}
+                className={`bg-white dark:bg-slate-800 rounded-lg shadow-sm border border-gray-200 dark:border-slate-700 ${
                   gift.isRemoved ? "opacity-60" : ""
-                } ${isPurchased ? "opacity-60 grayscale" : ""}`}
+                } ${isPurchased ? "opacity-60 grayscale" : ""} ${
+                  // Make clickable on mobile only
+                  "sm:cursor-default cursor-pointer"
+                }`}
               >
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex gap-4">
-                      {/* Image - Always show, either actual image or placeholder */}
+                {/* Mobile: Compact single-line view */}
+                <div className="flex items-center gap-3 p-3 sm:hidden">
+                  {/* Image */}
+                  <div
+                    className={`w-16 h-16 rounded-lg border border-gray-300 dark:border-slate-600 flex-shrink-0 flex items-center justify-center bg-gray-100 dark:bg-slate-700 ${
+                      isPurchased ? "opacity-50" : ""
+                    }`}
+                  >
+                    {gift.imageUrl ? (
+                      <CachedImage
+                        src={gift.imageUrl}
+                        alt={gift.name}
+                        preload={true}
+                        className="w-full h-full object-cover rounded-lg"
+                      />
+                    ) : (
                       <div
-                        className={`w-24 h-24 rounded-lg border border-gray-300 dark:border-slate-600 flex-shrink-0 flex items-center justify-center bg-gray-100 dark:bg-slate-700 ${
-                          isPurchased ? "opacity-50" : ""
-                        }`}
+                        className={`text-2xl ${isPurchased ? "text-gray-400 dark:text-gray-500" : "text-gray-300 dark:text-slate-600"}`}
                       >
-                        {gift.imageUrl ? (
-                          <CachedImage
-                            src={gift.imageUrl}
-                            alt={gift.name}
-                            preload={true}
-                            className="w-full h-full object-cover rounded-lg cursor-pointer hover:opacity-80 transition-opacity"
-                            onClick={() => !isPurchased && setLightboxImage(gift.imageUrl || null)}
-                          />
-                        ) : (
-                          <div
-                            className={`text-3xl ${isPurchased ? "text-gray-400 dark:text-gray-500" : "text-gray-300 dark:text-slate-600"}`}
-                          >
-                            🎁
-                          </div>
-                        )}
+                        🎁
                       </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-2">
-                          <h3
-                            className={`font-semibold ${
-                              gift.isRemoved || isPurchased
-                                ? "line-through text-gray-400 dark:text-gray-500"
-                                : "text-gray-900 dark:text-slate-100"
-                            }`}
-                          >
-                            {gift.name}
-                          </h3>
-                          {gift.isRemoved && (
-                            <span className="bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 text-xs px-2 py-1 rounded-full">
-                              Removed
-                            </span>
-                          )}
-                          {isPurchased && (
-                            <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs px-2 py-1 rounded-full font-semibold">
-                              ✓ Purchased
-                            </span>
-                          )}
-                        </div>
+                    )}
+                  </div>
+                  {/* Name */}
+                  <div className="flex-1 min-w-0">
+                    <h3
+                      className={`font-semibold text-base truncate ${
+                        gift.isRemoved || isPurchased
+                          ? "line-through text-gray-400 dark:text-gray-500"
+                          : "text-gray-900 dark:text-slate-100"
+                      }`}
+                    >
+                      {gift.name}
+                    </h3>
+                  </div>
+                </div>
 
-                        {gift.description && (
-                          <p
-                            className={`text-sm mb-2 ${
-                              isPurchased ? "text-gray-400 dark:text-gray-500" : "text-gray-600 dark:text-gray-400"
-                            }`}
-                          >
-                            {gift.description}
-                          </p>
-                        )}
-
+                {/* Desktop: Full detailed view */}
+                <div className="hidden sm:block p-4">
+                  <div className="flex flex-row items-start justify-between gap-4">
+                    <div className="flex-1 min-w-0 w-full">
+                      <div className="flex flex-row gap-4">
+                        {/* Image - Always show, either actual image or placeholder */}
                         <div
-                          className={`flex flex-wrap gap-4 text-sm ${
-                            isPurchased ? "text-gray-400 dark:text-gray-500" : "text-gray-500 dark:text-gray-400"
+                          className={`w-20 h-20 rounded-lg border border-gray-300 dark:border-slate-600 flex-shrink-0 flex items-center justify-center bg-gray-100 dark:bg-slate-700 ${
+                            isPurchased ? "opacity-50" : ""
                           }`}
                         >
-                          {gift.price && <span>💰 {gift.price}</span>}
-                          {gift.url && (
-                            <a
-                              href={normalizeUrl(gift.url)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={`flex items-center gap-1 ${
-                                isPurchased
-                                  ? "text-gray-400 dark:text-gray-500 cursor-not-allowed"
-                                  : "text-primary hover:text-primary-hover"
-                              }`}
-                              onClick={(e) => isPurchased && e.preventDefault()}
+                          {gift.imageUrl ? (
+                            <CachedImage
+                              src={gift.imageUrl}
+                              alt={gift.name}
+                              preload={true}
+                              className="w-full h-full object-cover rounded-lg cursor-pointer hover:opacity-80 transition-opacity"
+                              onClick={() => !isPurchased && setLightboxImage(gift.imageUrl || null)}
+                            />
+                          ) : (
+                            <div
+                              className={`text-3xl sm:text-4xl ${isPurchased ? "text-gray-400 dark:text-gray-500" : "text-gray-300 dark:text-slate-600"}`}
                             >
-                              🔗 View Link
-                            </a>
+                              🎁
+                            </div>
                           )}
-                          {gift.createdAt && <span>📅 Added {new Date(gift.createdAt).toLocaleDateString()}</span>}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-row items-center gap-2 mb-2">
+                            <h3
+                              className={`font-semibold text-lg ${
+                                gift.isRemoved || isPurchased
+                                  ? "line-through text-gray-400 dark:text-gray-500"
+                                  : "text-gray-900 dark:text-slate-100"
+                              }`}
+                            >
+                              {gift.name}
+                            </h3>
+                            <div className="flex flex-wrap gap-2">
+                              {gift.isRemoved && (
+                                <span className="bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 text-xs px-2 py-1 rounded-full">
+                                  Removed
+                                </span>
+                              )}
+                              {isPurchased && (
+                                <span className="bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs px-2 py-1 rounded-full font-semibold">
+                                  ✓ Purchased
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {gift.description && (
+                            <p
+                              className={`text-base mb-2 ${
+                                isPurchased ? "text-gray-400 dark:text-gray-500" : "text-gray-600 dark:text-gray-400"
+                              }`}
+                            >
+                              {gift.description}
+                            </p>
+                          )}
+
+                          <div
+                            className={`flex flex-wrap gap-4 text-sm ${
+                              isPurchased ? "text-gray-400 dark:text-gray-500" : "text-gray-500 dark:text-gray-400"
+                            }`}
+                          >
+                            {gift.price && <span>💰 {gift.price}</span>}
+                            {gift.url && (
+                              <a
+                                href={normalizeUrl(gift.url)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`flex items-center gap-1 ${
+                                  isPurchased
+                                    ? "text-gray-400 dark:text-gray-500 cursor-not-allowed"
+                                    : "text-primary hover:text-primary-hover"
+                                }`}
+                                onClick={(e) => isPurchased && e.preventDefault()}
+                              >
+                                🔗 View Link
+                              </a>
+                            )}
+                            {gift.createdAt && <span>📅 Added {new Date(gift.createdAt).toLocaleDateString()}</span>}
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
 
-                  <div className="flex flex-col gap-2">
-                    {gift.isOwner
-                      ? // Owner actions
-                        !gift.isRemoved && (
-                          <>
+                    <div className="flex flex-col gap-2 w-auto">
+                      {gift.isOwner
+                        ? // Owner actions
+                          !gift.isRemoved && (
+                            <>
+                              <Button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleEditGift(gift);
+                                }}
+                                variant="ghost"
+                                size="sm"
+                                className="flex-none min-h-[44px]"
+                              >
+                                Edit
+                              </Button>
+                              <Button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleRemoveGift(gift.id);
+                                }}
+                                variant="danger"
+                                size="sm"
+                                className="flex-none min-h-[44px]"
+                              >
+                                Remove
+                              </Button>
+                            </>
+                          )
+                        : // Other family members' actions
+                          !gift.isRemoved && (
                             <Button
-                              onClick={() => {
-                                handleEditGift(gift);
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleTogglePurchased(gift.id, gift.isPurchased);
                               }}
-                              variant="ghost"
+                              variant={gift.isPurchased ? "secondary" : "accent"}
                               size="sm"
+                              className={`flex-none min-h-[44px] ${
+                                gift.isPurchased
+                                  ? "text-green-700 dark:text-green-400 border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20 hover:bg-green-100 dark:hover:bg-green-900/30"
+                                  : ""
+                              }`}
                             >
-                              Edit
+                              {gift.isPurchased ? "✓ Purchased" : "I'm buying this!"}
                             </Button>
-                            <Button
-                              onClick={() => {
-                                void handleRemoveGift(gift.id);
-                              }}
-                              variant="danger"
-                              size="sm"
-                            >
-                              Remove
-                            </Button>
-                          </>
-                        )
-                      : // Other family members' actions
-                        !gift.isRemoved && (
-                          <Button
-                            onClick={() => {
-                              void handleTogglePurchased(gift.id, gift.isPurchased);
-                            }}
-                            variant={gift.isPurchased ? "secondary" : "accent"}
-                            size="sm"
-                            className={
-                              gift.isPurchased
-                                ? "text-green-700 dark:text-green-400 border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20 hover:bg-green-100 dark:hover:bg-green-900/30"
-                                : ""
-                            }
-                          >
-                            {gift.isPurchased ? "✓ Purchased" : "Mark as Purchased"}
-                          </Button>
-                        )}
+                          )}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1059,68 +1249,49 @@ export function UserWishlist({
 
       {/* Grid View */}
       {viewMode === "grid" && (
-        <div
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
-          style={{ gridAutoRows: "1fr" }}
-        >
+        <div className="grid grid-cols-3 gap-3 sm:gap-4">
           {filteredAndSortedGifts?.map((gift) => {
             const isPurchased = !gift.isOwner && gift.isPurchased;
             return (
               <div
                 key={gift.id}
-                className={`bg-white dark:bg-slate-800 rounded-lg shadow-sm border border-gray-200 dark:border-slate-700 overflow-hidden flex flex-col h-full ${
+                onClick={() => setSelectedGiftDetail(gift)}
+                className={`bg-white dark:bg-slate-800 rounded-lg shadow-sm border border-gray-200 dark:border-slate-700 overflow-hidden flex flex-col cursor-pointer hover:shadow-md transition-shadow ${
                   gift.isRemoved ? "opacity-60" : ""
                 } ${isPurchased ? "opacity-60 grayscale" : ""}`}
               >
-                {/* Image - Always show, either actual image or placeholder */}
+                {/* Image */}
                 <div className="relative w-full aspect-square bg-gray-100 dark:bg-slate-700 flex items-center justify-center">
                   {gift.imageUrl ? (
-                    <>
-                      <CachedImage
-                        src={gift.imageUrl}
-                        alt={gift.name}
-                        preload={true}
-                        className={`w-full h-full object-cover cursor-pointer hover:opacity-80 transition-opacity ${
-                          isPurchased ? "opacity-50" : ""
-                        }`}
-                        onClick={() => !isPurchased && setLightboxImage(gift.imageUrl || null)}
-                      />
-                      {gift.isRemoved && (
-                        <span className="absolute top-2 left-2 bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 text-xs px-2 py-1 rounded-full">
-                          Removed
-                        </span>
-                      )}
-                      {isPurchased && (
-                        <span className="absolute top-2 right-2 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs px-2 py-1 rounded-full font-semibold">
-                          ✓ Purchased
-                        </span>
-                      )}
-                    </>
+                    <CachedImage
+                      src={gift.imageUrl}
+                      alt={gift.name}
+                      preload={true}
+                      className={`w-full h-full object-cover ${isPurchased ? "opacity-50" : ""}`}
+                    />
                   ) : (
-                    <>
-                      <div
-                        className={`text-6xl ${isPurchased ? "text-gray-400 dark:text-slate-500" : "text-gray-300 dark:text-slate-600"}`}
-                      >
-                        🎁
-                      </div>
-                      {gift.isRemoved && (
-                        <span className="absolute top-2 left-2 bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 text-xs px-2 py-1 rounded-full">
-                          Removed
-                        </span>
-                      )}
-                      {isPurchased && (
-                        <span className="absolute top-2 right-2 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs px-2 py-1 rounded-full font-semibold">
-                          ✓ Purchased
-                        </span>
-                      )}
-                    </>
+                    <div
+                      className={`text-4xl ${isPurchased ? "text-gray-400 dark:text-slate-500" : "text-gray-300 dark:text-slate-600"}`}
+                    >
+                      🎁
+                    </div>
+                  )}
+                  {gift.isRemoved && (
+                    <span className="absolute top-1 left-1 bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300 text-xs px-1.5 py-0.5 rounded-full">
+                      Removed
+                    </span>
+                  )}
+                  {isPurchased && (
+                    <span className="absolute top-1 right-1 bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300 text-xs px-1.5 py-0.5 rounded-full font-semibold">
+                      ✓
+                    </span>
                   )}
                 </div>
 
-                {/* Content */}
-                <div className="p-4 flex flex-col flex-1">
+                {/* Name */}
+                <div className="p-2 h-12 flex items-center justify-center">
                   <h3
-                    className={`font-semibold mb-2 line-clamp-2 ${
+                    className={`font-semibold text-xs sm:text-sm line-clamp-2 text-center ${
                       gift.isRemoved || isPurchased
                         ? "line-through text-gray-400 dark:text-gray-500"
                         : "text-gray-900 dark:text-slate-100"
@@ -1128,89 +1299,6 @@ export function UserWishlist({
                   >
                     {gift.name}
                   </h3>
-
-                  {gift.description && (
-                    <p
-                      className={`text-sm mb-3 line-clamp-2 flex-1 ${
-                        isPurchased ? "text-gray-400 dark:text-gray-500" : "text-gray-600 dark:text-gray-400"
-                      }`}
-                    >
-                      {gift.description}
-                    </p>
-                  )}
-
-                  <div
-                    className={`space-y-2 text-sm mb-3 ${
-                      isPurchased ? "text-gray-400 dark:text-gray-500" : "text-gray-500 dark:text-gray-400"
-                    }`}
-                  >
-                    {gift.price && <div className="flex items-center gap-1">💰 {gift.price}</div>}
-                    {gift.url && (
-                      <a
-                        href={normalizeUrl(gift.url)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`flex items-center gap-1 ${
-                          isPurchased
-                            ? "text-gray-400 dark:text-gray-500 cursor-not-allowed"
-                            : "text-primary hover:text-primary-hover"
-                        }`}
-                        onClick={(e) => isPurchased && e.preventDefault()}
-                      >
-                        🔗 View Link
-                      </a>
-                    )}
-                    {gift.createdAt && (
-                      <div className="flex items-center gap-1">📅 {new Date(gift.createdAt).toLocaleDateString()}</div>
-                    )}
-                  </div>
-
-                  {/* Actions */}
-                  <div className="flex flex-col gap-2 mt-auto">
-                    {gift.isOwner
-                      ? // Owner actions
-                        !gift.isRemoved && (
-                          <>
-                            <Button
-                              onClick={() => {
-                                handleEditGift(gift);
-                              }}
-                              variant="ghost"
-                              size="sm"
-                              className="w-full"
-                            >
-                              Edit
-                            </Button>
-                            <Button
-                              onClick={() => {
-                                void handleRemoveGift(gift.id);
-                              }}
-                              variant="danger"
-                              size="sm"
-                              className="w-full"
-                            >
-                              Remove
-                            </Button>
-                          </>
-                        )
-                      : // Other family members' actions
-                        !gift.isRemoved && (
-                          <Button
-                            onClick={() => {
-                              void handleTogglePurchased(gift.id, gift.isPurchased);
-                            }}
-                            variant={gift.isPurchased ? "secondary" : "accent"}
-                            size="sm"
-                            className={`w-full ${
-                              gift.isPurchased
-                                ? "text-green-700 dark:text-green-400 border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20 hover:bg-green-100 dark:hover:bg-green-900/30"
-                                : ""
-                            }`}
-                          >
-                            {gift.isPurchased ? "✓ Purchased" : "Mark as Purchased"}
-                          </Button>
-                        )}
-                  </div>
                 </div>
               </div>
             );
@@ -1252,6 +1340,127 @@ export function UserWishlist({
           }
         />
       )}
+
+      {/* Gift Detail Modal (Mobile) */}
+      <Modal isOpen={!!selectedGiftDetail} onClose={() => setSelectedGiftDetail(null)} title={selectedGiftDetail?.name}>
+        {selectedGiftDetail && (
+          <div className="space-y-4">
+            {/* Image */}
+            {selectedGiftDetail.imageUrl && (
+              <div className="w-full rounded-lg border border-gray-300 dark:border-slate-600 overflow-hidden bg-gray-100 dark:bg-slate-700">
+                <CachedImage
+                  src={selectedGiftDetail.imageUrl}
+                  alt={selectedGiftDetail.name}
+                  preload={true}
+                  className="w-full h-auto object-cover cursor-pointer hover:opacity-80 transition-opacity"
+                  onClick={() => setLightboxImage(selectedGiftDetail.imageUrl || null)}
+                />
+              </div>
+            )}
+
+            {/* Description */}
+            {selectedGiftDetail.description && (
+              <div>
+                <p className="text-sm font-medium text-gray-500 dark:text-gray-400 mb-1">Description</p>
+                <p className="text-base text-gray-900 dark:text-slate-100">{selectedGiftDetail.description}</p>
+              </div>
+            )}
+
+            {/* Details */}
+            <div className="space-y-2">
+              {selectedGiftDetail.price && (
+                <div className="flex items-center gap-2 text-sm">
+                  <span className="text-gray-500 dark:text-gray-400">💰</span>
+                  <span className="text-gray-900 dark:text-slate-100">{selectedGiftDetail.price}</span>
+                </div>
+              )}
+              {selectedGiftDetail.url && (
+                <a
+                  href={normalizeUrl(selectedGiftDetail.url)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 text-sm text-primary hover:text-primary-hover"
+                >
+                  <span>🔗</span>
+                  <span>View Link</span>
+                </a>
+              )}
+              {selectedGiftDetail.createdAt && (
+                <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+                  <span>📅</span>
+                  <span>Added {new Date(selectedGiftDetail.createdAt).toLocaleDateString()}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Status badges */}
+            {selectedGiftDetail.isRemoved && (
+              <div>
+                <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-300">
+                  Removed
+                </span>
+              </div>
+            )}
+            {!selectedGiftDetail.isOwner && selectedGiftDetail.isPurchased && (
+              <div>
+                <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300">
+                  ✓ Purchased
+                </span>
+              </div>
+            )}
+
+            {/* Actions */}
+            <div className="flex flex-col gap-2 pt-4 border-t border-gray-200 dark:border-slate-700">
+              {selectedGiftDetail.isOwner
+                ? // Owner actions
+                  !selectedGiftDetail.isRemoved && (
+                    <>
+                      <Button
+                        onClick={() => {
+                          handleEditGift(selectedGiftDetail);
+                          setSelectedGiftDetail(null);
+                        }}
+                        variant="ghost"
+                        size="sm"
+                        className="w-full min-h-[44px]"
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        onClick={() => {
+                          void handleRemoveGift(selectedGiftDetail.id);
+                          setSelectedGiftDetail(null);
+                        }}
+                        variant="danger"
+                        size="sm"
+                        className="w-full min-h-[44px]"
+                      >
+                        Remove
+                      </Button>
+                    </>
+                  )
+                : // Other family members' actions
+                  !selectedGiftDetail.isRemoved && (
+                    <Button
+                      onClick={() => {
+                        void handleTogglePurchased(selectedGiftDetail.id, selectedGiftDetail.isPurchased);
+                        setSelectedGiftDetail(null);
+                      }}
+                      variant={selectedGiftDetail.isPurchased ? "secondary" : "accent"}
+                      size="sm"
+                      className={`w-full min-h-[44px] ${
+                        selectedGiftDetail.isPurchased
+                          ? "text-green-700 dark:text-green-400 border-green-300 dark:border-green-700 bg-green-50 dark:bg-green-900/20 hover:bg-green-100 dark:hover:bg-green-900/30"
+                          : ""
+                      }`}
+                    >
+                      {selectedGiftDetail.isPurchased ? "✓ Purchased" : "I'm buying this!"}
+                    </Button>
+                  )}
+            </div>
+          </div>
+        )}
+      </Modal>
 
       {/* Lightbox */}
       <Lightbox

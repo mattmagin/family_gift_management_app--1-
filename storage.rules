@@ -15,6 +15,15 @@ service firebase.storage {
       // Only admins can update family images through the app
       allow write: if request.auth != null && request.resource.size < 5 * 1024 * 1024 && request.resource.contentType.matches('image/.*');
     }
+    
+    // Gift images - users can upload/delete images for their own gifts
+    match /gifts/{userId}/{giftId}/{allPaths=**} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && 
+                     request.auth.uid == userId && 
+                     request.resource.size < 5 * 1024 * 1024 && 
+                     request.resource.contentType.matches('image/.*');
+    }
   }
 }
 

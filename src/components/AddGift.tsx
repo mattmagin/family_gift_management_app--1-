@@ -29,7 +29,7 @@ export function AddGift({ familyId }: AddGiftProps) {
   const [isScrapingImage, setIsScrapingImage] = useState(false);
   const [selectedFamilies, setSelectedFamilies] = useState<FirestoreId[]>([familyId]);
   const [isShared, setIsShared] = useState(false);
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(1);
   const [isLoading, setIsLoading] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [editingGiftId, setEditingGiftId] = useState<FirestoreId | null>(null);
@@ -461,6 +461,15 @@ export function AddGift({ familyId }: AddGiftProps) {
                 >
                   3
                 </div>
+                <span className="ml-2 text-sm font-medium hidden sm:inline">Link & Media</span>
+              </div>
+              <div className={`h-1 w-12 ${currentStep >= 4 ? "bg-primary" : "bg-gray-200 dark:bg-slate-700"}`} />
+              <div className={`flex items-center ${currentStep >= 4 ? "text-primary" : "text-gray-400"}`}>
+                <div
+                  className={`w-8 h-8 rounded-full flex items-center justify-center ${currentStep >= 4 ? "bg-primary text-white" : "bg-gray-200 dark:bg-slate-700 text-gray-500"}`}
+                >
+                  4
+                </div>
                 <span className="ml-2 text-sm font-medium hidden sm:inline">Sharing</span>
               </div>
             </div>
@@ -520,7 +529,7 @@ export function AddGift({ familyId }: AddGiftProps) {
               </div>
             )}
 
-            {/* Step 2: Review Name, Description, Price, Image */}
+            {/* Step 2: Name and Description */}
             {currentStep === 2 && (
               <form
                 onSubmit={(e) => {
@@ -550,20 +559,32 @@ export function AddGift({ familyId }: AddGiftProps) {
                   />
                 </div>
 
-                <div>
-                  <Label>Link (optional)</Label>
-                  <Input
-                    type="text"
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    placeholder="example.com/product or https://example.com/product"
-                  />
+                <div className="flex gap-3 pt-4">
+                  {!editingGiftId && (
+                    <Button type="button" onClick={() => setCurrentStep(1)} variant="secondary" className="flex-1">
+                      Back
+                    </Button>
+                  )}
+                  <Button type="submit" disabled={!giftName.trim()} className="flex-1">
+                    Continue
+                  </Button>
                 </div>
+              </form>
+            )}
 
-                <div>
+            {/* Step 3: Link, Price, and Image */}
+            {currentStep === 3 && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setCurrentStep(4);
+                }}
+                className="space-y-6"
+              >
+                {/* <div>
                   <Label>Price Range (optional)</Label>
                   <Input type="text" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="$50-100" />
-                </div>
+                </div> */}
 
                 {/* Image Section */}
                 <div>
@@ -614,34 +635,32 @@ export function AddGift({ familyId }: AddGiftProps) {
                         )}
 
                         {/* Paste Image URL */}
-                        <div>
+                        {/* <div>
                           <Input
                             type="url"
                             value={imageUrlInput}
                             onChange={handleImageUrlInputChange}
                             placeholder="Paste image URL here"
                           />
-                        </div>
+                        </div> */}
                       </>
                     )}
                   </div>
                 </div>
 
                 <div className="flex gap-3 pt-4">
-                  {!editingGiftId && (
-                    <Button type="button" onClick={() => setCurrentStep(1)} variant="secondary" className="flex-1">
-                      Back
-                    </Button>
-                  )}
-                  <Button type="submit" disabled={!giftName.trim()} className="flex-1">
+                  <Button type="button" onClick={() => setCurrentStep(2)} variant="secondary" className="flex-1">
+                    Back
+                  </Button>
+                  <Button type="submit" className="flex-1">
                     Continue
                   </Button>
                 </div>
               </form>
             )}
 
-            {/* Step 3: Sharing Options */}
-            {currentStep === 3 && (
+            {/* Step 4: Sharing Options */}
+            {currentStep === 4 && (
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -696,7 +715,7 @@ export function AddGift({ familyId }: AddGiftProps) {
                 )}
 
                 <div className="flex gap-3 pt-4">
-                  <Button type="button" onClick={() => setCurrentStep(2)} variant="secondary" className="flex-1">
+                  <Button type="button" onClick={() => setCurrentStep(3)} variant="secondary" className="flex-1">
                     Back
                   </Button>
                   <Button

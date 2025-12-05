@@ -24,9 +24,28 @@ service cloud.firestore {
     }
     
     // User Profiles - users can read any profile, but only write their own
+    // Exception: users can update partnerId field of another user's profile if:
+    // 1. Setting themselves as partner (partnerId == auth.uid)
+    // 2. Removing themselves as partner (partnerId == null and resource.partnerId == auth.uid)
     match /userProfiles/{userId} {
       allow read: if isAuthenticated();
-      allow write: if isOwner(userId);
+      allow create: if isOwner(userId) || 
+        (isAuthenticated() && 
+         request.resource.data.keys().hasOnly(['userId', 'partnerId']) &&
+         request.resource.data.partnerId == request.auth.uid);
+      allow update: if isOwner(userId) || 
+        (isAuthenticated() && 
+         resource != null &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['partnerId']) &&
+         (
+           // Setting themselves as partner
+           (request.resource.data.partnerId == request.auth.uid) ||
+           // Removing themselves as partner: new value is null and current value matches auth.uid
+           (request.resource.data.partnerId == null && 
+            resource.data.partnerId != null &&
+            resource.data.partnerId == request.auth.uid)
+         ));
+      allow delete: if isOwner(userId);
     }
     
     // Families - users can read families they're members of, create new ones, and update ones they're admin of
@@ -67,6 +86,18 @@ service cloud.firestore {
       allow create: if isAuthenticated() && request.resource.data.purchasedBy == request.auth.uid;
       // Allow update/delete if user is the purchaser
       allow update, delete: if isAuthenticated() && resource.data.purchasedBy == request.auth.uid;
+    }
+    
+    // Secret Santa Games - users can read games for families they're members of, admins can create/update
+    match /secretSantaGames/{gameId} {
+      // Allow read for authenticated users (app filters by family membership)
+      allow read: if isAuthenticated();
+      // Allow create for authenticated users (app verifies admin status)
+      allow create: if isAuthenticated();
+      // Allow update for authenticated users (app verifies admin status)
+      allow update: if isAuthenticated();
+      // Allow delete for authenticated users (app verifies admin status)
+      allow delete: if isAuthenticated();
     }
   }
 }
