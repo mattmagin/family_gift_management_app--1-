@@ -15,6 +15,7 @@ import { useAuth } from "../lib/firebaseAuth";
 import { uploadGiftImage } from "../lib/storage";
 import { scrapeDataFromUrl } from "../lib/imageScraper";
 import { imageCache } from "../lib/imageCache";
+import { normalizeUrl, displayUrl } from "../lib/utils";
 
 export function MyWishlist() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -117,29 +118,6 @@ export function MyWishlist() {
       }
     }
   }, [gifts]);
-
-  // Normalize URL by adding https:// if missing
-  const normalizeUrl = (url: string): string => {
-    const trimmed = url.trim();
-    if (!trimmed) return trimmed;
-    // If it already has a protocol, return as is
-    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-      return trimmed;
-    }
-    // Otherwise, add https://
-    return `https://${trimmed}`;
-  };
-
-  // Strip protocol and www. from URL for display
-  const displayUrl = (url: string): string => {
-    if (!url) return "";
-    let cleaned = url.trim();
-    // Remove protocol
-    cleaned = cleaned.replace(/^https?:\/\//i, "");
-    // Remove www.
-    cleaned = cleaned.replace(/^www\./i, "");
-    return cleaned;
-  };
 
   // Handle scraping when user clicks Continue on step 1
   const handleContinueFromStep1 = async () => {

@@ -11,4 +11,8 @@ export { Modal } from "./Modal";
 export { Lightbox } from "./Lightbox";
 export { CachedImage } from "./CachedImage";
 export { Tooltip } from "./Tooltip";
+export { StepIndicator } from "./StepIndicator";
+export { ImageUpload } from "./ImageUpload";
+export { FamilySelection } from "./FamilySelection";
+export { ViewToggle } from "./ViewToggle";
 

@@ -4,6 +4,7 @@ import { FirestoreId, Gift } from "../lib/firestore";
 import { toast } from "sonner";
 import { Button, LoadingSpinner, EmptyState, Modal, Lightbox, CachedImage, Avatar } from "./ui";
 import { imageCache } from "../lib/imageCache";
+import { normalizeUrl } from "../lib/utils";
 
 export function ShoppingList() {
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
@@ -45,16 +46,6 @@ export function ShoppingList() {
       }
     }
   }, [gifts]);
-
-  // Normalize URL by adding https:// if missing
-  const normalizeUrl = (url: string): string => {
-    const trimmed = url.trim();
-    if (!trimmed) return trimmed;
-    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-      return trimmed;
-    }
-    return `https://${trimmed}`;
-  };
 
   const handleTogglePurchased = async (giftId: FirestoreId) => {
     setGiftToUnpurchase(giftId);

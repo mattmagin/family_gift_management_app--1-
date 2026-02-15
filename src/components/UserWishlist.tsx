@@ -11,8 +11,9 @@ import {
 } from "../lib/useFirestore";
 import { FirestoreId, Gift } from "../lib/firestore";
 import { toast } from "sonner";
-import { Button, Input, Textarea, Label, LoadingSpinner, EmptyState, Modal, Lightbox, CachedImage, Avatar } from "./ui";
+import { Button, Input, Textarea, Label, LoadingSpinner, EmptyState, Modal, Lightbox, CachedImage, Avatar, ViewToggle, FamilySelection } from "./ui";
 import { imageCache } from "../lib/imageCache";
+import { normalizeUrl, displayUrl } from "../lib/utils";
 
 interface UserWishlistProps {
   userId: FirestoreId;
@@ -173,29 +174,6 @@ export function UserWishlist({
   const removeGift = useRemoveGift();
   const markAsPurchased = useMarkGiftAsPurchased();
   const unmarkAsPurchased = useUnmarkGiftAsPurchased();
-
-  // Normalize URL by adding https:// if missing
-  const normalizeUrl = (url: string): string => {
-    const trimmed = url.trim();
-    if (!trimmed) return trimmed;
-    // If it already has a protocol, return as is
-    if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-      return trimmed;
-    }
-    // Otherwise, add https://
-    return `https://${trimmed}`;
-  };
-
-  // Strip protocol and www. from URL for display
-  const displayUrl = (url: string): string => {
-    if (!url) return "";
-    let cleaned = url.trim();
-    // Remove protocol
-    cleaned = cleaned.replace(/^https?:\/\//i, "");
-    // Remove www.
-    cleaned = cleaned.replace(/^www\./i, "");
-    return cleaned;
-  };
 
   const handleAddGift = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -709,26 +687,12 @@ export function UserWishlist({
 
           {/* Family Selection - Always show */}
           {userFamilies && userFamilies.length > 0 && (
-            <div>
-              <Label>Share with families *</Label>
-              <div className="space-y-2 max-h-32 overflow-y-auto border border-gray-300 dark:border-slate-600 rounded-lg p-3 dark:bg-slate-800">
-                {userFamilies.map((family) => (
-                  <label key={family.id} className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={selectedFamilies.includes(family.id)}
-                      onChange={() => handleFamilyToggle(family.id)}
-                      className="rounded border-gray-300 dark:border-slate-600 text-primary focus:ring-primary"
-                    />
-                    <span className="text-sm dark:text-slate-100">{family.name}</span>
-                  </label>
-                ))}
-              </div>
-              {selectedFamilies.length === 0 && (
-                <p className="text-red-500 dark:text-red-400 text-sm mt-1">Please select at least one family</p>
-              )}
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">Select which families can see this gift</p>
-            </div>
+            <FamilySelection
+              families={userFamilies}
+              selectedFamilies={selectedFamilies}
+              onToggle={handleFamilyToggle}
+              showError={selectedFamilies.length === 0}
+            />
           )}
 
           <div className="flex gap-3 pt-4">
@@ -746,64 +710,9 @@ export function UserWishlist({
         </form>
       </Modal>
 
-      {/* View Toggle (only for other people's wishlists) */}
-      {!isOwnList && gifts && gifts.filter((gift) => !gift.isRemoved).length > 0 && (
-        <div className="flex justify-end mb-4">
-          <div className="flex items-center gap-0.5 border border-gray-300 dark:border-slate-600 rounded-full p-1">
-            <button
-              onClick={() => setViewMode("list")}
-              className={`px-3 sm:px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                viewMode === "list"
-                  ? "bg-primary text-white"
-                  : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-700"
-              }`}
-              aria-label="List view"
-            >
-              ☰ <span className="hidden sm:inline">List</span>
-            </button>
-            <button
-              onClick={() => setViewMode("grid")}
-              className={`px-3 sm:px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                viewMode === "grid"
-                  ? "bg-primary text-white"
-                  : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-700"
-              }`}
-              aria-label="Grid view"
-            >
-              ⊞ <span className="hidden sm:inline">Grid</span>
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* View Toggle for own list */}
-      {isOwnList && gifts && gifts.filter((gift) => !gift.isRemoved).length > 0 && (
-        <div className="flex justify-end mb-4">
-          <div className="flex items-center gap-0.5 border border-gray-300 dark:border-slate-600 rounded-full p-1">
-            <button
-              onClick={() => setViewMode("list")}
-              className={`px-3 sm:px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                viewMode === "list"
-                  ? "bg-primary text-white"
-                  : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-700"
-              }`}
-              aria-label="List view"
-            >
-              ☰ <span className="hidden sm:inline">List</span>
-            </button>
-            <button
-              onClick={() => setViewMode("grid")}
-              className={`px-3 sm:px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                viewMode === "grid"
-                  ? "bg-primary text-white"
-                  : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-slate-700"
-              }`}
-              aria-label="Grid view"
-            >
-              ⊞ <span className="hidden sm:inline">Grid</span>
-            </button>
-          </div>
-        </div>
+      {/* View Toggle */}
+      {gifts && gifts.filter((gift) => !gift.isRemoved).length > 0 && (
+        <ViewToggle viewMode={viewMode} onViewModeChange={setViewMode} />
       )}
 
       {/* Filter Modal */}

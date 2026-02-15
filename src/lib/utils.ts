@@ -46,3 +46,34 @@ export function useDebouncedCallback<T extends (...args: any[]) => void | Promis
 
   return debouncedCallback;
 }
+
+/**
+ * Normalize URL by adding https:// if missing
+ * @param url - The URL to normalize
+ * @returns The normalized URL
+ */
+export function normalizeUrl(url: string): string {
+  const trimmed = url.trim();
+  if (!trimmed) return trimmed;
+  // If it already has a protocol, return as is
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    return trimmed;
+  }
+  // Otherwise, add https://
+  return `https://${trimmed}`;
+}
+
+/**
+ * Strip protocol and www. from URL for display
+ * @param url - The URL to clean
+ * @returns The cleaned URL for display
+ */
+export function displayUrl(url: string): string {
+  if (!url) return "";
+  let cleaned = url.trim();
+  // Remove protocol
+  cleaned = cleaned.replace(/^https?:\/\//i, "");
+  // Remove www.
+  cleaned = cleaned.replace(/^www\./i, "");
+  return cleaned;
+}
